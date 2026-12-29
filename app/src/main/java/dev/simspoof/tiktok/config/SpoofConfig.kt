@@ -40,14 +40,23 @@ data class SpoofConfig(
         const val KEY_JSON   = "config_json"
         private val gson = Gson()
 
+        @Suppress("DEPRECATION", "WorldReadableFiles")
+        private fun preferences(ctx: Context): SharedPreferences =
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_WORLD_READABLE)
+            } catch (_: SecurityException) {
+                // Android without an active LSPosed preference bridge.
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            }
+
         fun load(ctx: Context): SpoofConfig {
-            val prefs: SharedPreferences = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val prefs: SharedPreferences = preferences(ctx)
             val json = prefs.getString(KEY_JSON, null) ?: return SpoofConfig()
             return runCatching { gson.fromJson(json, SpoofConfig::class.java) }.getOrDefault(SpoofConfig())
         }
 
         fun save(ctx: Context, config: SpoofConfig) {
-            ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            preferences(ctx)
                 .edit()
                 .putString(KEY_JSON, gson.toJson(config))
                 .apply()
@@ -55,8 +64,9 @@ data class SpoofConfig(
 
         /** Called from hook process via XSharedPreferences */
         fun fromPrefs(prefs: de.robv.android.xposed.XSharedPreferences): SpoofConfig {
-            val json = prefs.getString(KEY_JSON, null) ?: return SpoofConfig()
-            return runCatching { gson.fromJson(json, SpoofConfig::class.java) }.getOrDefault(SpoofConfig())
+            val json = prefs.getString(KEY_JSON, null) ?: return SpoofConfig(enabled = false)
+            return runCatching { gson.fromJson(json, SpoofConfig::class.java) }.getOrNull()
+                ?: SpoofConfig(enabled = false)
         }
     }
 }

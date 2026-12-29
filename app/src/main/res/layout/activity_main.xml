@@ -216,7 +216,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="▶ SUBSCRIBER  (optional)"
+            android:text="▶ SHARED SETTINGS — TEST VALUES ONLY"
             android:textColor="@color/accent_blue"
             android:fontFamily="monospace"
             android:textSize="11sp"
