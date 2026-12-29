@@ -26,7 +26,8 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="LSPosed • TikTok region bypass"
+            android:id="@+id/status"
+            android:text="Waiting for LSPosed · enable module and reopen"
             android:textSize="11sp"
             android:textColor="@color/text_dim"
             android:fontFamily="monospace"
@@ -216,7 +217,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="▶ SHARED SETTINGS — TEST VALUES ONLY"
+            android:text="▶ ALL SELECTED APPS · TEST VALUES ONLY"
             android:textColor="@color/accent_blue"
             android:fontFamily="monospace"
             android:textSize="11sp"
@@ -352,7 +353,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="⚠ After saving: force-stop TikTok, then reopen.\nModule must be enabled in LSPosed manager."
+            android:text="Restart selected apps after saving.\nModule must be enabled in LSPosed manager."
             android:textColor="@color/text_dim"
             android:fontFamily="monospace"
             android:textSize="10sp"

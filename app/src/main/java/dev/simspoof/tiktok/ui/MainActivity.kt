@@ -1,6 +1,8 @@
 package dev.simspoof.tiktok.ui
 
 import android.app.Dialog
+import android.content.SharedPreferences
+import dev.simspoof.tiktok.SimApp
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -19,6 +21,8 @@ import dev.simspoof.tiktok.databinding.ActivityMainBinding
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private var remote: SharedPreferences? = null
+    private var initialized = false
     private var currentConfig = SpoofConfig()
     private var selectedProfile: SimProfile? = null
 
@@ -27,7 +31,22 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        currentConfig = SpoofConfig.load(this)
+        binding.btnSave.isEnabled = false
+        binding.btnReset.isEnabled = false
+        (application as SimApp).connection.observe(this) { service ->
+            remote = runCatching { service?.getRemotePreferences(SpoofConfig.PREFS_NAME) }.getOrNull()
+            binding.btnSave.isEnabled = remote != null
+            binding.btnReset.isEnabled = remote != null
+            binding.status.text = if (remote != null) "API 102 connected · all selected user apps"
+                else "Enable in LSPosed and reopen"
+            val prefs = remote ?: return@observe
+            if (!initialized && prefs.contains(SpoofConfig.KEY_JSON)) {
+                currentConfig = SpoofConfig.fromPrefs(prefs)
+                loadFieldsFromConfig(currentConfig)
+                updateSelectedCountryButton(SimProfile.entries.find { it.config.simOperatorMccMnc == currentConfig.simOperatorMccMnc })
+            }
+            initialized = true
+        }
         loadFieldsFromConfig(currentConfig)
         setupListeners()
         updateSelectedCountryButton(null)
@@ -77,6 +96,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun persist(): Boolean {
+        val saved = runCatching { SpoofConfig.save(requireNotNull(remote), currentConfig) }.getOrDefault(false)
+        if (!saved) Toast.makeText(this, "Save failed. Reopen after enabling LSPosed.", Toast.LENGTH_LONG).show()
+        return saved
+    }
+
     private fun setupListeners() = with(binding) {
         btnCountryPicker.setOnClickListener { showCountryPickerDialog() }
 
@@ -86,14 +111,14 @@ class MainActivity : AppCompatActivity() {
 
         btnSave.setOnClickListener {
             currentConfig = buildConfigFromFields()
-            SpoofConfig.save(this@MainActivity, currentConfig)
+            if (!persist()) return@setOnClickListener
             Toast.makeText(this@MainActivity,
-                "✅ Saved! Force-stop TikTok and relaunch.", Toast.LENGTH_LONG).show()
+                "✅ Saved! Restart selected apps to apply.", Toast.LENGTH_LONG).show()
         }
 
         btnReset.setOnClickListener {
             currentConfig = SpoofConfig()
-            SpoofConfig.save(this@MainActivity, currentConfig)
+            if (!persist()) return@setOnClickListener
             loadFieldsFromConfig(currentConfig)
             selectedProfile = null
             updateSelectedCountryButton(null)

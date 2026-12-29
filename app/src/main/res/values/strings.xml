@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SIM Spoof</string>
+    <string name="module_description">One SIM and network preset for selected user apps · API 102</string>
 </resources>

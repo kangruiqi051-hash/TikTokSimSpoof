@@ -1,14 +1,8 @@
 package dev.simspoof.tiktok.config
 
-import android.content.Context
 import android.content.SharedPreferences
 import com.google.gson.Gson
 
-/**
- * Immutable snapshot of spoof settings.
- * Stored in a world-readable SharedPreferences file so the hook
- * process (TikTok) can read it via XSharedPreferences.
- */
 data class SpoofConfig(
     val enabled: Boolean = true,
 
@@ -40,30 +34,10 @@ data class SpoofConfig(
         const val KEY_JSON   = "config_json"
         private val gson = Gson()
 
-        @Suppress("DEPRECATION", "WorldReadableFiles")
-        private fun preferences(ctx: Context): SharedPreferences =
-            try {
-                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_WORLD_READABLE)
-            } catch (_: SecurityException) {
-                // Android without an active LSPosed preference bridge.
-                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            }
+        fun save(prefs: SharedPreferences, config: SpoofConfig): Boolean =
+            prefs.edit().putString(KEY_JSON, gson.toJson(config)).commit()
 
-        fun load(ctx: Context): SpoofConfig {
-            val prefs: SharedPreferences = preferences(ctx)
-            val json = prefs.getString(KEY_JSON, null) ?: return SpoofConfig()
-            return runCatching { gson.fromJson(json, SpoofConfig::class.java) }.getOrDefault(SpoofConfig())
-        }
-
-        fun save(ctx: Context, config: SpoofConfig) {
-            preferences(ctx)
-                .edit()
-                .putString(KEY_JSON, gson.toJson(config))
-                .apply()
-        }
-
-        /** Called from hook process via XSharedPreferences */
-        fun fromPrefs(prefs: de.robv.android.xposed.XSharedPreferences): SpoofConfig {
+        fun fromPrefs(prefs: SharedPreferences): SpoofConfig {
             val json = prefs.getString(KEY_JSON, null) ?: return SpoofConfig(enabled = false)
             return runCatching { gson.fromJson(json, SpoofConfig::class.java) }.getOrNull()
                 ?: SpoofConfig(enabled = false)
