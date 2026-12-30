@@ -8,6 +8,7 @@ import dev.simspoof.tiktok.config.SpoofConfig
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 import java.util.Locale
+import java.util.TimeZone
 
 class MainHook : XposedModule() {
     override fun onPackageReady(param: PackageReadyParam) {
@@ -24,6 +25,14 @@ class MainHook : XposedModule() {
         if (!cfg.enabled) {
             log(Log.INFO, "SimSpoof", "Disabled or no saved preset")
             return
+        }
+        cfg.timeZoneId?.let { id ->
+            // Process-local only. Apply before the app creates its formatters.
+            runCatching {
+                require(id in TimeZone.getAvailableIDs())
+                TimeZone.setDefault(TimeZone.getTimeZone(id))
+                log(Log.INFO, "SimSpoof", "${param.packageName} timeZone=${TimeZone.getDefault().id}")
+            }.onFailure { log(Log.WARN, "SimSpoof", "Cannot apply time zone", it) }
         }
         var installed = 0
         var failed = 0

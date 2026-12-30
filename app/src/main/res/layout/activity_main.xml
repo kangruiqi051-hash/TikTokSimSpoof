@@ -258,6 +258,40 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- ── Time zone ─────────────────────────────────────────── -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingBottom="6dp">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="▶ ALSO SPOOF TIME ZONE"
+                android:textColor="@color/accent_blue"
+                android:fontFamily="monospace"
+                android:textSize="11sp" />
+            <Switch
+                android:id="@+id/switch_spoof_zone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <AutoCompleteTextView
+            android:id="@+id/et_zone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:hint="Time zone ID (e.g. Asia/Tokyo)"
+            android:inputType="textNoSuggestions"
+            android:singleLine="true"
+            android:fontFamily="monospace"
+            android:textColor="@color/accent_green"
+            android:textColorHint="@color/text_dim"
+            android:visibility="gone" />
+
         <!-- ── Locale ─────────────────────────────────────────── -->
         <LinearLayout
             android:layout_width="match_parent"

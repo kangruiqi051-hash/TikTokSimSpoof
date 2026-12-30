@@ -31,6 +31,11 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val zones = java.util.TimeZone.getAvailableIDs().sorted()
+        binding.etZone.setAdapter(android.widget.ArrayAdapter(
+            this, android.R.layout.simple_dropdown_item_1line, zones
+        ))
+        binding.etZone.threshold = 1
         binding.btnSave.isEnabled = false
         binding.btnReset.isEnabled = false
         (application as SimApp).connection.observe(this) { service ->
@@ -62,6 +67,10 @@ class MainActivity : AppCompatActivity() {
         etNetworkOperatorName.setText(cfg.networkOperatorName)
         etLine1Number.setText(cfg.line1Number)
         etSubscriberId.setText(cfg.subscriberId)
+        switchSpoofZone.isChecked = cfg.timeZoneId != null
+        etZone.setText(cfg.timeZoneId.orEmpty(), false)
+        etZone.error = null
+        etZone.visibility = if (cfg.timeZoneId != null) View.VISIBLE else View.GONE
         switchSpoofLocale.isChecked = cfg.spoofLocale
         etLocaleLanguage.setText(cfg.localeLanguage)
         etLocaleCountry.setText(cfg.localeCountry)
@@ -79,6 +88,7 @@ class MainActivity : AppCompatActivity() {
             networkOperatorName = etNetworkOperatorName.text.toString().trim(),
             line1Number = etLine1Number.text.toString().trim(),
             subscriberId = etSubscriberId.text.toString().trim(),
+            timeZoneId = etZone.text.toString().trim().takeIf { switchSpoofZone.isChecked },
             spoofLocale = switchSpoofLocale.isChecked,
             localeLanguage = etLocaleLanguage.text.toString().trim(),
             localeCountry = etLocaleCountry.text.toString().trim()
@@ -105,12 +115,26 @@ class MainActivity : AppCompatActivity() {
     private fun setupListeners() = with(binding) {
         btnCountryPicker.setOnClickListener { showCountryPickerDialog() }
 
+        switchSpoofZone.setOnCheckedChangeListener { _, checked ->
+            etZone.visibility = if (checked) View.VISIBLE else View.GONE
+            if (checked && etZone.text.isBlank()) {
+                etZone.setText(java.util.TimeZone.getDefault().id, false)
+                etZone.requestFocus()
+                etZone.selectAll()
+            }
+        }
         switchSpoofLocale.setOnCheckedChangeListener { _, checked ->
             groupLocale.visibility = if (checked) View.VISIBLE else View.GONE
         }
 
         btnSave.setOnClickListener {
-            currentConfig = buildConfigFromFields()
+            val next = buildConfigFromFields()
+            if (next.timeZoneId != null && next.timeZoneId !in java.util.TimeZone.getAvailableIDs()) {
+                etZone.error = "Choose a valid time zone ID from the list"
+                etZone.requestFocus()
+                return@setOnClickListener
+            }
+            currentConfig = next
             if (!persist()) return@setOnClickListener
             Toast.makeText(this@MainActivity,
                 "✅ Saved! Restart selected apps to apply.", Toast.LENGTH_LONG).show()
@@ -144,6 +168,7 @@ class MainActivity : AppCompatActivity() {
             selectedProfile = profile
             val cfg = profile.config.copy(
                 enabled = binding.switchEnabled.isChecked,
+                timeZoneId = binding.etZone.text.toString().trim().takeIf { binding.switchSpoofZone.isChecked },
                 spoofLocale = true
             )
             loadFieldsFromConfig(cfg)

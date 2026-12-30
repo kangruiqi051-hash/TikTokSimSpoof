@@ -8,7 +8,13 @@ This fork of [TikTokSimSpoof](https://github.com/itachicoders/TikTokSimSpoof) ap
 2. Launch SIM Spoof and wait for the API 102 connection indicator. Select your preset and save it again. Legacy XML is not imported. Without a saved preset, the module makes no changes.
 3. Restart the selected apps. After changing scope or disabling the module, restart the affected apps again.
 
-Settings are shared via RemotePreferences. Leave optional subscriber fields blank to preserve Android’s normal results. Never enter real subscriber identifiers. The module changes selected Android method results in the scoped processes. It does not change the actual SIM, network, IP, GPS, time zone or server-side account settings.
+Settings are shared via RemotePreferences. Leave optional subscriber fields blank to preserve Android’s normal results. Never enter real subscriber identifiers. The module changes selected Android method results in the scoped processes. It does not change the actual SIM, network, IP, GPS, device time zone or server-side account settings.
+
+## Optional process time zone
+
+Enable ALSO SPOOF TIME ZONE, type a region such as Asia/ and select an exact ID. Save and restart the selected apps. This setting is independent of carrier presets. Turn it off, save and restart to restore the device default. Older configurations default to off.
+
+The module sets the Java default time zone once at package startup. Absolute timestamps are unchanged. Explicit zones, cached formatters, native code, WebView and later changes to the process default may behave differently.
 
 ## Building
 

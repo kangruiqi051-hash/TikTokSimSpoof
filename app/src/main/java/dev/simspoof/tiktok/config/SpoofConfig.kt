@@ -27,7 +27,10 @@ data class SpoofConfig(
     // --- Locale hint for TikTok internals ---
     val spoofLocale: Boolean = false,        // optional: also hook Locale.getDefault()
     val localeLanguage: String = "en",
-    val localeCountry: String = "US"
+    val localeCountry: String = "US",
+
+    // Null keeps the device default, including for older saved profiles.
+    val timeZoneId: String? = null
 ) {
     companion object {
         const val PREFS_NAME = "simspoof_config"
