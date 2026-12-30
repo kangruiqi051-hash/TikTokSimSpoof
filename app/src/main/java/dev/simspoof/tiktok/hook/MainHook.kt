@@ -1,6 +1,7 @@
 package dev.simspoof.tiktok.hook
 
 import android.content.pm.ApplicationInfo
+import android.system.Os
 import android.telephony.TelephonyManager
 import android.telephony.SubscriptionInfo
 import android.util.Log
@@ -31,6 +32,11 @@ class MainHook : XposedModule() {
             runCatching {
                 require(id in TimeZone.getAvailableIDs())
                 TimeZone.setDefault(TimeZone.getTimeZone(id))
+                // Bionic uses the process TZ environment variable for local time.
+                // A native failure must not disable the Java default or other hooks.
+                runCatching {
+                    Os.setenv("TZ", id, true)
+                }.onFailure { log(Log.WARN, "SimSpoof", "Cannot set process TZ", it) }
                 log(Log.INFO, "SimSpoof", "${param.packageName} timeZone=${TimeZone.getDefault().id}")
             }.onFailure { log(Log.WARN, "SimSpoof", "Cannot apply time zone", it) }
         }
