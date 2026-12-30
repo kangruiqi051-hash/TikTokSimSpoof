@@ -12,7 +12,7 @@ Settings are shared via RemotePreferences. Leave optional subscriber fields blan
 
 ## Optional process time zone
 
-Enable ALSO SPOOF TIME ZONE, type a region such as Asia/ and select an exact ID. Save and restart the selected apps. This setting is independent of carrier presets. Turn it off, save and restart to restore the device default. Older configurations default to off.
+Enable ALSO SPOOF TIME ZONE, tap the time zone button and choose from the list. Search by city, region or current UTC offset. Save and restart the selected apps. This setting is independent of carrier presets. Turn it off, save and restart to restore the device default. Older configurations default to off.
 
 The module sets the Java default time zone once at package startup. Absolute timestamps are unchanged. Explicit zones, cached formatters, native code, WebView and later changes to the process default may behave differently.
 

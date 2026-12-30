@@ -20,6 +20,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:id="@+id/picker_title"
             android:text="SELECT COUNTRY"
             android:textColor="@color/accent_green"
             android:fontFamily="monospace"

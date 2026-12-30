@@ -279,17 +279,12 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
-        <AutoCompleteTextView
-            android:id="@+id/et_zone"
+        <Button
+            android:id="@+id/btn_zone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:hint="Time zone ID (e.g. Asia/Tokyo)"
-            android:inputType="textNoSuggestions"
-            android:singleLine="true"
-            android:fontFamily="monospace"
-            android:textColor="@color/accent_green"
-            android:textColorHint="@color/text_dim"
+            android:textAllCaps="false"
             android:visibility="gone" />
 
         <!-- ── Locale ─────────────────────────────────────────── -->

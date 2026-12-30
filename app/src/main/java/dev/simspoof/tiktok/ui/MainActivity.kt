@@ -1,6 +1,9 @@
 package dev.simspoof.tiktok.ui
 
 import android.app.Dialog
+import androidx.core.widget.doAfterTextChanged
+import java.util.TimeZone
+import java.util.Locale
 import android.content.SharedPreferences
 import dev.simspoof.tiktok.SimApp
 import android.os.Bundle
@@ -31,11 +34,6 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val zones = java.util.TimeZone.getAvailableIDs().sorted()
-        binding.etZone.setAdapter(android.widget.ArrayAdapter(
-            this, android.R.layout.simple_dropdown_item_1line, zones
-        ))
-        binding.etZone.threshold = 1
         binding.btnSave.isEnabled = false
         binding.btnReset.isEnabled = false
         (application as SimApp).connection.observe(this) { service ->
@@ -68,9 +66,8 @@ class MainActivity : AppCompatActivity() {
         etLine1Number.setText(cfg.line1Number)
         etSubscriberId.setText(cfg.subscriberId)
         switchSpoofZone.isChecked = cfg.timeZoneId != null
-        etZone.setText(cfg.timeZoneId.orEmpty(), false)
-        etZone.error = null
-        etZone.visibility = if (cfg.timeZoneId != null) View.VISIBLE else View.GONE
+        selectZone(cfg.timeZoneId ?: TimeZone.getDefault().id)
+        btnZone.visibility = if (cfg.timeZoneId != null) View.VISIBLE else View.GONE
         switchSpoofLocale.isChecked = cfg.spoofLocale
         etLocaleLanguage.setText(cfg.localeLanguage)
         etLocaleCountry.setText(cfg.localeCountry)
@@ -88,7 +85,7 @@ class MainActivity : AppCompatActivity() {
             networkOperatorName = etNetworkOperatorName.text.toString().trim(),
             line1Number = etLine1Number.text.toString().trim(),
             subscriberId = etSubscriberId.text.toString().trim(),
-            timeZoneId = etZone.text.toString().trim().takeIf { switchSpoofZone.isChecked },
+            timeZoneId = selectedZone.takeIf { switchSpoofZone.isChecked },
             spoofLocale = switchSpoofLocale.isChecked,
             localeLanguage = etLocaleLanguage.text.toString().trim(),
             localeCountry = etLocaleCountry.text.toString().trim()
@@ -116,13 +113,9 @@ class MainActivity : AppCompatActivity() {
         btnCountryPicker.setOnClickListener { showCountryPickerDialog() }
 
         switchSpoofZone.setOnCheckedChangeListener { _, checked ->
-            etZone.visibility = if (checked) View.VISIBLE else View.GONE
-            if (checked && etZone.text.isBlank()) {
-                etZone.setText(java.util.TimeZone.getDefault().id, false)
-                etZone.requestFocus()
-                etZone.selectAll()
-            }
+            btnZone.visibility = if (checked) View.VISIBLE else View.GONE
         }
+        btnZone.setOnClickListener { showZonePicker() }
         switchSpoofLocale.setOnCheckedChangeListener { _, checked ->
             groupLocale.visibility = if (checked) View.VISIBLE else View.GONE
         }
@@ -130,8 +123,7 @@ class MainActivity : AppCompatActivity() {
         btnSave.setOnClickListener {
             val next = buildConfigFromFields()
             if (next.timeZoneId != null && next.timeZoneId !in java.util.TimeZone.getAvailableIDs()) {
-                etZone.error = "Choose a valid time zone ID from the list"
-                etZone.requestFocus()
+                showZonePicker()
                 return@setOnClickListener
             }
             currentConfig = next
@@ -149,6 +141,72 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this@MainActivity, "Reset to defaults", Toast.LENGTH_SHORT).show()
         }
     }
+
+    private var selectedZone = TimeZone.getDefault().id
+
+    private fun zoneLabel(id: String, now: Long): String {
+        val minutes = TimeZone.getTimeZone(id).getOffset(now) / 60000
+        val abs = kotlin.math.abs(minutes)
+        val sign = if (minutes < 0) "-" else "+"
+        return String.format(Locale.ROOT, "%s   UTC%s%02d:%02d", id, sign, abs / 60, abs % 60)
+    }
+
+    private fun selectZone(id: String) {
+        selectedZone = id
+        binding.btnZone.text = zoneLabel(id, System.currentTimeMillis()) + "  ▾"
+    }
+
+    private fun showZonePicker() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_country_picker)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.findViewById<TextView>(R.id.picker_title).text = "SELECT TIME ZONE"
+        dialog.findViewById<View>(R.id.btn_close_dialog).setOnClickListener { dialog.dismiss() }
+        val search = dialog.findViewById<EditText>(R.id.et_search_country)
+        search.hint = "Tokyo, Asia, UTC+09:00…"
+        val list = dialog.findViewById<RecyclerView>(R.id.rv_countries)
+        list.layoutManager = LinearLayoutManager(this)
+        val now = System.currentTimeMillis()
+        val priority = listOf(selectedZone, TimeZone.getDefault().id, "Asia/Tokyo",
+            "Asia/Shanghai", "Asia/Singapore", "Asia/Seoul", "UTC").distinct()
+        val all = TimeZone.getAvailableIDs().distinct()
+            .sortedWith(compareBy<String> { priority.indexOf(it).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }.thenBy { it })
+            .map { it to zoneLabel(it, now) }
+        var rows = all
+        list.adapter = object : RecyclerView.Adapter<ZoneHolder>() {
+            override fun getItemCount() = rows.size
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ZoneHolder {
+                val label = TextView(parent.context)
+                val pad = (16 * resources.displayMetrics.density).toInt()
+                label.setPadding(pad, pad, pad, pad)
+                label.layoutParams = RecyclerView.LayoutParams(-1, -2)
+                label.textSize = 15f
+                return ZoneHolder(label)
+            }
+            override fun onBindViewHolder(holder: ZoneHolder, position: Int) {
+                val (id, label) = rows[position]
+                val current = id == selectedZone
+                holder.label.text = if (current) "✓  $label" else label
+                holder.label.setTextColor(getColor(if (current) R.color.accent_green else R.color.text_primary))
+                holder.label.setOnClickListener {
+                    selectZone(id)
+                    dialog.dismiss()
+                }
+            }
+        }
+        search.doAfterTextChanged { text ->
+            val query = text.toString().trim().replace(' ', '_')
+            rows = all.filter { it.second.contains(query, ignoreCase = true) }
+            list.adapter?.notifyDataSetChanged()
+            list.scrollToPosition(0)
+        }
+        dialog.show()
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.heightPixels * 0.85).toInt())
+    }
+
+    private class ZoneHolder(val label: TextView) : RecyclerView.ViewHolder(label)
 
     private fun showCountryPickerDialog() {
         val dialog = Dialog(this)
@@ -168,7 +226,7 @@ class MainActivity : AppCompatActivity() {
             selectedProfile = profile
             val cfg = profile.config.copy(
                 enabled = binding.switchEnabled.isChecked,
-                timeZoneId = binding.etZone.text.toString().trim().takeIf { binding.switchSpoofZone.isChecked },
+                timeZoneId = selectedZone.takeIf { binding.switchSpoofZone.isChecked },
                 spoofLocale = true
             )
             loadFieldsFromConfig(cfg)
